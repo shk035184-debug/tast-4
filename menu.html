@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="ko"><head>
+<html lang="ko">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>내신 성적 분석 시스템 - 3. 9등급제 환산 및 대학 추천</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Noto Sans KR', sans-serif;
@@ -279,8 +280,8 @@
                 return;
             }
 
-            const totalCred = subjects.reduce((s, x) => s + x.credit, 0);
-            const avg5 = subjects.reduce((s, x) => s + x.rank * x.credit, 0) / totalCred;
+            const totalCred = subjects.reduce((s, x) => s + Number(x.credit), 0);
+            const avg5 = subjects.reduce((s, x) => s + Number(x.rank) * Number(x.credit), 0) / totalCred;
             const { g9, pct } = toGrade9(avg5);
 
             g5Out.textContent = avg5.toFixed(2);
@@ -316,4 +317,5 @@
             });
         }
     </script>
-</body></html>
+</body>
+</html>
