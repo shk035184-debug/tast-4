@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>내신 성적 분석 시스템 - 1. 표지</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 55%, #e2e8f0 100%);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <!-- 상단 네비게이션 -->
+    <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-black">G</div>
+                <span class="font-bold text-slate-900">GradeLens</span>
+            </div>
+
+            <nav class="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl">
+                <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-sm">1. 표지</a>
+                <a href="about.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900">2. 성적·학점 분석</a>
+                <a href="menu.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900">3. 대학 추천</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg"></div>
+
+    <!-- 표지 메인 -->
+    <main class="flex-grow flex items-center justify-center px-4 py-10">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+            <div class="bg-gradient-to-br from-indigo-600 to-slate-900 text-white p-8 text-center space-y-2">
+                <span class="inline-block text-xs font-bold bg-white/15 px-3 py-1 rounded-full">소프트웨어와 생활 수행평가</span>
+                <h1 class="text-2xl sm:text-3xl font-black pt-1">내신 성적 분석기</h1>
+                <p class="text-xs sm:text-sm text-indigo-100">2022 개정 5등급제 · 이수 학점 반영 · 대학 추천</p>
+            </div>
+
+            <div class="p-7 space-y-5">
+                <div class="space-y-4">
+                    <div>
+                        <label for="school-input" class="block text-xs font-bold text-slate-700 mb-1.5">학교 이름</label>
+                        <input id="school-input" type="text" placeholder="예: 한국고등학교" class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="name-input" class="block text-xs font-bold text-slate-700 mb-1.5">학생 이름</label>
+                        <input id="name-input" type="text" placeholder="예: 홍길동" class="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="space-y-2.5 pt-1">
+                    <button type="button" onclick="saveProfile()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-md transition text-sm">
+                        입력 정보 저장하기
+                    </button>
+                    <a href="about.html" class="block w-full text-center bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl transition text-sm">
+                        2번 페이지(성적·학점 분석)로 이동 →
+                    </a>
+                </div>
+
+                <p id="status-msg" class="text-center text-xs text-slate-500">학교와 이름을 입력한 뒤 저장하세요.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="py-4 text-center text-xs text-slate-400">
+        GradeLens 내신 분석 프로젝트 · 1페이지 표지
+    </footer>
+
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                const raw = localStorage.getItem('studentBasicInfo');
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    if (data.school) document.getElementById('school-input').value = data.school;
+                    if (data.name) document.getElementById('name-input').value = data.name;
+                    document.getElementById('status-msg').textContent = `저장됨: ${data.school || ''} ${data.name || ''}`;
+                }
+            } catch (err) {
+                console.warn(err);
+            }
+        });
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        function saveProfile() {
+            const school = document.getElementById('school-input').value.trim();
+            const name = document.getElementById('name-input').value.trim();
+
+            if (!school) {
+                showToast('학교 이름을 입력해주세요.');
+                document.getElementById('school-input').focus();
+                return;
+            }
+            if (!name) {
+                showToast('학생 이름을 입력해주세요.');
+                document.getElementById('name-input').focus();
+                return;
+            }
+
+            try {
+                localStorage.setItem('studentBasicInfo', JSON.stringify({ school, name }));
+            } catch (err) {
+                console.warn(err);
+            }
+
+            document.getElementById('status-msg').innerHTML = `<span class="text-indigo-600 font-bold">${school} · ${name}</span> 저장 완료!`;
+            showToast(`${school} ${name} 학생 정보가 저장되었습니다.`);
+        }
+    </script>
+</body></html>
