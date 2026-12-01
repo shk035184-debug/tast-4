@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>내신 성적 분석 시스템 - 3. 9등급제 환산 및 대학 추천</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <!-- 상단 네비게이션 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-black">G</div>
+                <span class="font-bold text-slate-900">GradeLens</span>
+            </div>
+
+            <nav class="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl">
+                <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900">1. 표지</a>
+                <a href="about.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900">2. 성적·학점 분석</a>
+                <a href="menu.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-sm">3. 대학 추천</a>
+            </nav>
+
+            <div id="student-badge" class="hidden sm:block text-xs font-bold bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full">
+                학생 정보 없음
+            </div>
+        </div>
+    </header>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg"></div>
+
+    <!-- 메인 영역 -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8 space-y-6">
+
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-md">5등급제 표본 보완 · 기존 9등급제 환산</span>
+                <h1 id="report-title" class="text-2xl font-black text-slate-900 mt-1">9등급제 환산 및 맞춤형 대학 추천</h1>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">5등급제는 표본이 적으므로 누적 백분위 기준으로 9등급제 환산 값을 계산해 대학을 추천합니다.</p>
+            </div>
+            <button type="button" onclick="loadSampleForReport()" class="text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl transition">
+                예시 성적으로 분석
+            </button>
+        </div>
+
+        <!-- 5등급 -> 9등급 환산 카드 & 계열 선택 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 shadow-xl space-y-5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-indigo-300">등급 환산 결과</span>
+                    <span id="cred-badge" class="text-xs bg-white/10 px-3 py-1 rounded-full">총 0학점</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 text-center">
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                        <p class="text-xs text-slate-300">5등급제 평균</p>
+                        <p id="g5-out" class="text-3xl font-black mt-1">-</p>
+                        <p id="pct-out" class="text-[11px] text-indigo-300 mt-1">상위 -%</p>
+                    </div>
+                    <div class="bg-indigo-600/30 border border-indigo-400/50 rounded-2xl p-4">
+                        <p class="text-xs text-indigo-200 font-bold">9등급제 환산</p>
+                        <p id="g9-out" class="text-3xl font-black text-amber-300 mt-1">-</p>
+                        <p class="text-[11px] text-indigo-100 mt-1">입시 비교 기준</p>
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-300 leading-relaxed bg-white/5 p-3.5 rounded-2xl">
+                    5등급제 1등급(10%)·2등급(34%)·3등급(66%)·4등급(90%)·5등급(100%) 누적 비율을 기존 9등급제 누적 백분위에 맞춰 환산합니다.
+                </p>
+            </div>
+
+            <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between space-y-5">
+                <div class="space-y-2">
+                    <h2 class="text-base font-bold text-slate-900">5등급제 ↔ 9등급제 환산 기준표</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-center text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 font-bold">
+                                    <th class="py-2 border border-slate-200">5등급제</th>
+                                    <th class="py-2 border border-slate-200">1등급(10%)</th>
+                                    <th class="py-2 border border-slate-200">2등급(34%)</th>
+                                    <th class="py-2 border border-slate-200">3등급(66%)</th>
+                                    <th class="py-2 border border-slate-200">4등급(90%)</th>
+                                    <th class="py-2 border border-slate-200">5등급(100%)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="py-2 border border-slate-200 font-bold bg-slate-50">9등급 환산</td>
+                                    <td class="py-2 border border-slate-200 font-bold text-indigo-700">1.0~2.4</td>
+                                    <td class="py-2 border border-slate-200">2.5~4.2</td>
+                                    <td class="py-2 border border-slate-200">4.3~6.3</td>
+                                    <td class="py-2 border border-slate-200">6.4~8.1</td>
+                                    <td class="py-2 border border-slate-200">8.2~9.0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="space-y-2 pt-3 border-t border-slate-100">
+                    <label class="block text-xs font-bold text-slate-700">희망 진로 계열 선택</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="pickTrack('sw')" id="trk-sw" class="py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-indigo-600 bg-indigo-50 text-indigo-700">
+                            SW · 공학 · 자연
+                        </button>
+                        <button type="button" onclick="pickTrack('hum')" id="trk-hum" class="py-2.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600">
+                            인문 · 상경 · 사회
+                        </button>
+                        <button type="button" onclick="pickTrack('med')" id="trk-med" class="py-2.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600">
+                            의약 · 생명 · 보건
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 추천 대학 카드 (소신 / 적정 / 안정) -->
+        <div id="uni-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+
+        <div class="flex justify-between items-center pt-2">
+            <a href="about.html" class="text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-3 rounded-xl">
+                ← 2번 페이지로 돌아가기
+            </a>
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+        GradeLens 내신 분석 프로젝트 · 3페이지 대학 추천
+    </footer>
+
+    <script>
+        let subjects = [];
+        let track = 'sw';
+
+        const uniTable = [
+            {
+                max9: 1.6,
+                reach: [{ u: "서울대학교", m: { sw: "컴퓨터공학부", hum: "경제학부", med: "약학계열" }, c: "1.1~1.4" }],
+                match: [{ u: "고려대학교 · 성균관대학교", m: { sw: "소프트웨어학과", hum: "경영학과", med: "생명과학과" }, c: "1.4~1.8" }],
+                safety: [{ u: "서강대학교 · 한양대학교", m: { sw: "컴퓨터공학과", hum: "경제금융학부", med: "생명공학과" }, c: "1.6~2.0" }]
+            },
+            {
+                max9: 2.4,
+                reach: [{ u: "성균관대학교 · 한양대학교", m: { sw: "컴퓨터소프트웨어", hum: "경영학부", med: "생명과학과" }, c: "1.6~2.0" }],
+                match: [{ u: "중앙대학교 · 경희대학교", m: { sw: "소프트웨어학부", hum: "무역·경영학부", med: "간호·생명과학" }, c: "1.9~2.3" }],
+                safety: [{ u: "건국대학교 · 동국대학교", m: { sw: "컴퓨터공학부", hum: "국제통상·경영", med: "바이오·생명" }, c: "2.1~2.5" }]
+            },
+            {
+                max9: 3.3,
+                reach: [{ u: "건국대학교 · 홍익대학교", m: { sw: "컴퓨터공학과", hum: "경영·경제학부", med: "바이오융합" }, c: "2.2~2.7" }],
+                match: [{ u: "숭실대학교 · 세종대학교 · 인하대학교", m: { sw: "AI·컴퓨터학부", hum: "경영·행정학부", med: "생명·보건계열" }, c: "2.6~3.2" }],
+                safety: [{ u: "단국대학교 · 광운대학교 · 가천대학교", m: { sw: "소프트웨어학과", hum: "경영·통계학부", med: "보건·바이오" }, c: "3.0~3.6" }]
+            },
+            {
+                max9: 9.0,
+                reach: [{ u: "가천대학교 · 상명대학교", m: { sw: "AI·소프트웨어", hum: "경영·공공인재", med: "식품영양·보건" }, c: "3.5~4.3" }],
+                match: [{ u: "경기대학교 · 수원대학교 · 한신대학교", m: { sw: "컴퓨터·정보통신", hum: "경영·사회복지", med: "바이오·보건관리" }, c: "4.0~5.2" }],
+                safety: [{ u: "수도권 4년제 및 전문대학 특성화 학과", m: { sw: "SW·정보보안", hum: "경영·행정·서비스", med: "보건·바이오" }, c: "5.0~7.0" }]
+            }
+        ];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                const infoRaw = localStorage.getItem('studentBasicInfo');
+                if (infoRaw) {
+                    const info = JSON.parse(infoRaw);
+                    if (info.school && info.name) {
+                        document.getElementById('student-badge').textContent = `${info.school} · ${info.name}`;
+                        document.getElementById('report-title').textContent = `${info.school} ${info.name}님 추천 대학 리포트`;
+                    }
+                }
+                const subRaw = localStorage.getItem('studentSubjectsData');
+                if (subRaw) subjects = JSON.parse(subRaw);
+            } catch (err) {
+                console.warn(err);
+            }
+            renderReport();
+        });
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        function pickTrack(t) {
+            track = t;
+            ['sw', 'hum', 'med'].forEach(k => {
+                const btn = document.getElementById(`trk-${k}`);
+                btn.className = k === t
+                    ? 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-indigo-600 bg-indigo-50 text-indigo-700'
+                    : 'py-2.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600';
+            });
+            renderReport();
+        }
+
+        function loadSampleForReport() {
+            subjects = [
+                { id: 1, semester: '1학년 1학기', category: '국어', name: '공통국어1', credit: 4, rank: 2, achievement: 'A' },
+                { id: 2, semester: '1학년 2학기', category: '수학', name: '공통수학2', credit: 4, rank: 1, achievement: 'A' },
+                { id: 3, semester: '2학년 1학기', category: '영어', name: '영어Ⅰ', credit: 4, rank: 2, achievement: 'A' },
+                { id: 4, semester: '2학년 2학기', category: '과학', name: '물리학', credit: 3, rank: 2, achievement: 'B' },
+                { id: 5, semester: '3학년 1학기', category: '정보/기타', name: '인공지능 기초', credit: 3, rank: 1, achievement: 'A' }
+            ];
+            try {
+                localStorage.setItem('studentSubjectsData', JSON.stringify(subjects));
+            } catch (err) {
+                console.warn(err);
+            }
+            renderReport();
+            showToast('예시 성적으로 환산 및 추천을 완료했습니다.');
+        }
+
+        function toGrade9(g5) {
+            const map5 = [
+                { g: 1.0, p: 4.0 }, { g: 1.5, p: 12.0 }, { g: 2.0, p: 22.0 },
+                { g: 2.5, p: 35.0 }, { g: 3.0, p: 50.0 }, { g: 3.5, p: 64.0 },
+                { g: 4.0, p: 78.0 }, { g: 5.0, p: 95.0 }
+            ];
+            let pct = 50.0;
+            if (g5 <= 1.0) pct = 4.0;
+            else if (g5 >= 5.0) pct = 95.0;
+            else {
+                for (let i = 0; i < map5.length - 1; i++) {
+                    if (g5 >= map5[i].g && g5 <= map5[i + 1].g) {
+                        const r = (g5 - map5[i].g) / (map5[i + 1].g - map5[i].g);
+                        pct = map5[i].p + r * (map5[i + 1].p - map5[i].p);
+                        break;
+                    }
+                }
+            }
+
+            const cut9 = [
+                { g: 1.0, p: 4.0 }, { g: 2.0, p: 11.0 }, { g: 3.0, p: 23.0 },
+                { g: 4.0, p: 40.0 }, { g: 5.0, p: 60.0 }, { g: 6.0, p: 77.0 },
+                { g: 7.0, p: 89.0 }, { g: 8.0, p: 96.0 }, { g: 9.0, p: 100.0 }
+            ];
+            let g9 = 1.0;
+            if (pct <= 4.0) g9 = 1.0 + (pct / 4.0) * 0.4;
+            else {
+                for (let i = 0; i < cut9.length - 1; i++) {
+                    if (pct >= cut9[i].p && pct <= cut9[i + 1].p) {
+                        const r = (pct - cut9[i].p) / (cut9[i + 1].p - cut9[i].p);
+                        g9 = cut9[i].g + r;
+                        break;
+                    }
+                }
+            }
+            return { g9: Math.min(9.0, Math.max(1.0, g9)), pct };
+        }
+
+        function renderReport() {
+            const g5Out = document.getElementById('g5-out');
+            const g9Out = document.getElementById('g9-out');
+            const pctOut = document.getElementById('pct-out');
+            const credBadge = document.getElementById('cred-badge');
+            const grid = document.getElementById('uni-grid');
+
+            if (!subjects || subjects.length === 0) {
+                g5Out.textContent = '-';
+                g9Out.textContent = '-';
+                pctOut.textContent = '상위 -%';
+                credBadge.textContent = '총 0학점';
+                grid.innerHTML = `
+                    <div class="col-span-3 bg-white border border-dashed border-slate-300 rounded-3xl p-8 text-center text-xs text-slate-500">
+                        2번 페이지에서 성적을 입력하거나 상단의 [예시 성적으로 분석] 버튼을 눌러주세요.
+                    </div>
+                `;
+                return;
+            }
+
+            const totalCred = subjects.reduce((s, x) => s + x.credit, 0);
+            const avg5 = subjects.reduce((s, x) => s + x.rank * x.credit, 0) / totalCred;
+            const { g9, pct } = toGrade9(avg5);
+
+            g5Out.textContent = avg5.toFixed(2);
+            g9Out.textContent = g9.toFixed(2);
+            pctOut.textContent = `상위 ${pct.toFixed(1)}%`;
+            credBadge.textContent = `총 ${totalCred}학점`;
+
+            const group = uniTable.find(row => g9 <= row.max9) || uniTable[uniTable.length - 1];
+            const cols = [
+                { title: "소신 지원", badge: "bg-rose-50 text-rose-600", list: group.reach },
+                { title: "적정 지원", badge: "bg-indigo-50 text-indigo-700", list: group.match },
+                { title: "안정 지원", badge: "bg-emerald-50 text-emerald-700", list: group.safety }
+            ];
+
+            grid.innerHTML = '';
+            cols.forEach(col => {
+                const cards = col.list.map(item => `
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-sm text-slate-900">${item.u}</span>
+                            <span class="text-[11px] bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-500">${item.c}등급</span>
+                        </div>
+                        <p class="text-xs font-semibold text-indigo-600">${item.m[track]}</p>
+                    </div>
+                `).join('');
+
+                grid.innerHTML += `
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                        <span class="inline-block text-xs font-bold px-3 py-1 rounded-full ${col.badge}">${col.title}</span>
+                        <div class="space-y-3">${cards}</div>
+                    </div>
+                `;
+            });
+        }
+    </script>
+</body></html>
