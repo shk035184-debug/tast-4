@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>내신 성적 분석 시스템 - 2. 등급·성취도 및 학점 분석</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <!-- 상단 네비게이션 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-black">G</div>
+                <span class="font-bold text-slate-900">GradeLens</span>
+            </div>
+
+            <nav class="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl">
+                <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900">1. 표지</a>
+                <a href="about.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-sm">2. 성적·학점 분석</a>
+                <a href="menu.html" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900">3. 대학 추천</a>
+            </nav>
+
+            <div id="student-badge" class="hidden sm:block text-xs font-bold bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full">
+                학생 정보 없음
+            </div>
+        </div>
+    </header>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg"></div>
+
+    <!-- 메인 영역 -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8 space-y-6">
+
+        <!-- 상단 타이틀 바 -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-md">2022 개정 5등급제 · 학점 가중치 반영</span>
+                <h1 id="page-title" class="text-xl sm:text-2xl font-black text-slate-900 mt-1">등급·성취도 입력 및 학점 반영 분석</h1>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">1학년 1학기 ~ 3학년 1학기 과목별 학점(시수), 5등급제 등급, 성취도를 입력해 분석하세요.</p>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button type="button" onclick="fillSample()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2.5 rounded-xl transition">
+                    예시 성적 채우기
+                </button>
+                <button type="button" onclick="clearAll()" class="text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 px-3.5 py-2.5 rounded-xl transition">
+                    전체 초기화
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- 왼쪽: 과목 입력 & 과목 목록 (7칸) -->
+            <div class="lg:col-span-7 space-y-6">
+                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                    <h2 class="text-base font-bold text-slate-900">과목 성적 추가</h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label for="sem-select" class="block text-xs font-bold text-slate-700 mb-1">이수 학기</label>
+                            <select id="sem-select" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 bg-slate-50 font-semibold">
+                                <option value="1학년 1학기">1학년 1학기</option>
+                                <option value="1학년 2학기">1학년 2학기</option>
+                                <option value="2학년 1학기">2학년 1학기</option>
+                                <option value="2학년 2학기">2학년 2학기</option>
+                                <option value="3학년 1학기">3학년 1학기</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="cat-select" class="block text-xs font-bold text-slate-700 mb-1">교과 구분</label>
+                            <select id="cat-select" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 bg-slate-50">
+                                <option value="국어">국어</option>
+                                <option value="수학">수학</option>
+                                <option value="영어">영어</option>
+                                <option value="사회">사회/역사</option>
+                                <option value="과학">과학</option>
+                                <option value="정보/기타">정보/기타</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="sub-input" class="block text-xs font-bold text-slate-700 mb-1">과목명</label>
+                            <input id="sub-input" type="text" placeholder="예: 공통수학1" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label for="credit-select" class="block text-xs font-bold text-indigo-700 mb-1">이수 학점(시수)</label>
+                            <select id="credit-select" class="w-full text-sm border border-indigo-200 rounded-xl px-3 py-2.5 bg-indigo-50/60 text-indigo-900 font-bold">
+                                <option value="1">1학점 (1시간)</option>
+                                <option value="2">2학점 (2시간)</option>
+                                <option value="3">3학점 (3시간)</option>
+                                <option value="4" selected="">4학점 (4시간)</option>
+                                <option value="5">5학점 (5시간)</option>
+                                <option value="6">6학점 (6시간)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="rank-select" class="block text-xs font-bold text-slate-700 mb-1">등급 (5등급제)</label>
+                            <select id="rank-select" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 bg-slate-50 font-semibold">
+                                <option value="1">1등급 (상위 10%)</option>
+                                <option value="2" selected="">2등급 (상위 34%)</option>
+                                <option value="3">3등급 (상위 66%)</option>
+                                <option value="4">4등급 (상위 90%)</option>
+                                <option value="5">5등급 (상위 100%)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="ach-select" class="block text-xs font-bold text-slate-700 mb-1">성취도</label>
+                            <select id="ach-select" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 bg-slate-50 font-semibold">
+                                <option value="A">A</option>
+                                <option value="B" selected="">B</option>
+                                <option value="C">C</option>
+                                <option value="D">D</option>
+                                <option value="E">E</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="addItem()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition text-sm">
+                        + 과목 추가하기
+                    </button>
+                </div>
+
+                <!-- 입력된 과목 테이블 -->
+                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-base font-bold text-slate-900">입력된 과목 목록</h2>
+                        <span id="summary-pill" class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-full">0과목 · 0학점</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-xs text-slate-400">
+                                    <th class="py-2 px-2">학기</th>
+                                    <th class="py-2 px-2">교과</th>
+                                    <th class="py-2 px-2">과목명</th>
+                                    <th class="py-2 px-2 text-center">학점</th>
+                                    <th class="py-2 px-2 text-center">등급</th>
+                                    <th class="py-2 px-2 text-center">성취도</th>
+                                    <th class="py-2 px-2 text-right">삭제</th>
+                                </tr>
+                            </thead>
+                            <tbody id="list-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                    <p id="empty-msg" class="text-center text-xs text-slate-400 py-6">아직 추가된 과목이 없습니다.</p>
+                </div>
+            </div>
+
+            <!-- 오른쪽: 학점 반영 내신 분석 결과 (5칸) -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 shadow-xl space-y-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-300">학점 가중 평균 등급</span>
+                        <span id="total-credits-label" class="text-xs bg-white/10 px-3 py-1 rounded-full">총 0학점</span>
+                    </div>
+
+                    <div class="text-center py-2">
+                        <div class="text-5xl font-black"><span id="weighted-val">-</span><span class="text-lg font-bold text-indigo-300 ml-1">등급</span></div>
+                        <p id="compare-text" class="text-xs text-indigo-200 mt-2">단순 평균과 비교 결과가 여기에 표시됩니다.</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10 text-center">
+                        <div class="bg-white/5 rounded-2xl p-3">
+                            <p class="text-[11px] text-slate-300">단순 평균</p>
+                            <p id="simple-val" class="text-base font-bold mt-0.5">- 등급</p>
+                        </div>
+                        <div class="bg-indigo-500/25 rounded-2xl p-3">
+                            <p class="text-[11px] text-indigo-200">학점 반영 평균</p>
+                            <p id="weighted-sub-val" class="text-base font-bold mt-0.5">- 등급</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 성취도 & 학기별 요약 -->
+                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 mb-3">성취도(A~E) 학점 비율</h3>
+                        <div id="ach-bars" class="space-y-2.5 text-xs"></div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100">
+                        <h3 class="text-sm font-bold text-slate-900 mb-2.5">학기별 학점 반영 평균</h3>
+                        <div id="sem-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- 저장 및 3번 페이지 이동 -->
+                <div class="bg-indigo-50 border border-indigo-100 rounded-3xl p-5 space-y-3">
+                    <p id="feedback-box" class="text-xs text-indigo-900 leading-relaxed">
+                        과목을 입력하고 저장한 뒤 3번 페이지에서 9등급제 환산 및 추천 대학을 확인하세요.
+                    </p>
+                    <button type="button" onclick="saveSubjects()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition text-sm">
+                        분석 데이터 저장하기
+                    </button>
+                    <a href="menu.html" class="block w-full text-center bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl transition text-sm">
+                        3번 페이지(대학 추천)로 이동 →
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+        GradeLens 내신 분석 프로젝트 · 2페이지 성적·학점 분석
+    </footer>
+
+    <script>
+        let items = [];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                const infoRaw = localStorage.getItem('studentBasicInfo');
+                if (infoRaw) {
+                    const info = JSON.parse(infoRaw);
+                    if (info.school && info.name) {
+                        document.getElementById('student-badge').textContent = `${info.school} · ${info.name}`;
+                        document.getElementById('page-title').textContent = `${info.school} ${info.name}님의 내신 분석`;
+                    }
+                }
+                const saved = localStorage.getItem('studentSubjectsData');
+                if (saved) items = JSON.parse(saved);
+            } catch (err) {
+                console.warn(err);
+            }
+            render();
+        });
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        function saveSubjects() {
+            try {
+                localStorage.setItem('studentSubjectsData', JSON.stringify(items));
+            } catch (err) {
+                console.warn(err);
+            }
+            showToast('성적과 학점 데이터가 저장되었습니다.');
+        }
+
+        function addItem() {
+            const semester = document.getElementById('sem-select').value;
+            const category = document.getElementById('cat-select').value;
+            const name = document.getElementById('sub-input').value.trim();
+            const credit = Number(document.getElementById('credit-select').value);
+            const rank = Number(document.getElementById('rank-select').value);
+            const achievement = document.getElementById('ach-select').value;
+
+            if (!name) {
+                showToast('과목명을 입력해주세요.');
+                document.getElementById('sub-input').focus();
+                return;
+            }
+
+            items.push({ id: Date.now() + Math.random(), semester, category, name, credit, rank, achievement });
+            saveSubjects();
+            document.getElementById('sub-input').value = '';
+            render();
+            showToast(`'${name}' 과목이 추가되었습니다.`);
+        }
+
+        function removeItem(id) {
+            items = items.filter(x => x.id !== id);
+            saveSubjects();
+            render();
+        }
+
+        function clearAll() {
+            items = [];
+            saveSubjects();
+            render();
+            showToast('모든 과목이 초기화되었습니다.');
+        }
+
+        function fillSample() {
+            items = [
+                { id: 1, semester: '1학년 1학기', category: '국어', name: '공통국어1', credit: 4, rank: 2, achievement: 'A' },
+                { id: 2, semester: '1학년 2학기', category: '수학', name: '공통수학2', credit: 4, rank: 1, achievement: 'A' },
+                { id: 3, semester: '2학년 1학기', category: '영어', name: '영어Ⅰ', credit: 4, rank: 2, achievement: 'A' },
+                { id: 4, semester: '2학년 2학기', category: '과학', name: '물리학', credit: 3, rank: 2, achievement: 'B' },
+                { id: 5, semester: '3학년 1학기', category: '정보/기타', name: '인공지능 기초', credit: 3, rank: 1, achievement: 'A' }
+            ];
+            saveSubjects();
+            render();
+            showToast('예시 성적이 입력되었습니다.');
+        }
+
+        function render() {
+            const tbody = document.getElementById('list-body');
+            const emptyMsg = document.getElementById('empty-msg');
+            const summaryPill = document.getElementById('summary-pill');
+
+            tbody.innerHTML = '';
+            if (items.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                summaryPill.textContent = '0과목 · 0학점';
+            } else {
+                emptyMsg.classList.add('hidden');
+                const sumCred = items.reduce((a, b) => a + b.credit, 0);
+                summaryPill.textContent = `${items.length}과목 · ${sumCred}학점`;
+
+                items.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="py-2.5 px-2 text-xs font-bold text-indigo-700">${item.semester}</td>
+                        <td class="py-2.5 px-2 text-xs text-slate-500">${item.category}</td>
+                        <td class="py-2.5 px-2 font-bold text-slate-800">${item.name}</td>
+                        <td class="py-2.5 px-2 text-center text-xs font-bold text-indigo-600">${item.credit}학점</td>
+                        <td class="py-2.5 px-2 text-center font-bold">${item.rank}등급</td>
+                        <td class="py-2.5 px-2 text-center font-bold text-emerald-700">${item.achievement}</td>
+                        <td class="py-2.5 px-2 text-right">
+                            <button type="button" onclick="removeItem(${item.id})" class="text-xs text-slate-400 hover:text-rose-600 font-semibold">삭제</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            const wVal = document.getElementById('weighted-val');
+            const wSubVal = document.getElementById('weighted-sub-val');
+            const sVal = document.getElementById('simple-val');
+            const credLabel = document.getElementById('total-credits-label');
+            const cmpText = document.getElementById('compare-text');
+            const achBars = document.getElementById('ach-bars');
+            const semGrid = document.getElementById('sem-grid');
+            const fbBox = document.getElementById('feedback-box');
+
+            if (items.length === 0) {
+                wVal.textContent = '-';
+                wSubVal.textContent = '- 등급';
+                sVal.textContent = '- 등급';
+                credLabel.textContent = '총 0학점';
+                cmpText.textContent = '과목을 추가하면 평균 등급이 계산됩니다.';
+                achBars.innerHTML = '<p class="text-slate-400">데이터 없음</p>';
+                semGrid.innerHTML = '<p class="text-slate-400 col-span-3">데이터 없음</p>';
+                return;
+            }
+
+            const totalCredits = items.reduce((sum, x) => sum + x.credit, 0);
+            const weightedSum = items.reduce((sum, x) => sum + x.rank * x.credit, 0);
+            const simpleSum = items.reduce((sum, x) => sum + x.rank, 0);
+
+            const weightedAvg = weightedSum / totalCredits;
+            const simpleAvg = simpleSum / items.length;
+            const diff = simpleAvg - weightedAvg;
+
+            wVal.textContent = weightedAvg.toFixed(2);
+            wSubVal.textContent = `${weightedAvg.toFixed(2)} 등급`;
+            sVal.textContent = `${simpleAvg.toFixed(2)} 등급`;
+            credLabel.textContent = `총 ${totalCredits}학점`;
+
+            if (diff > 0.01) {
+                cmpText.textContent = `학점 반영 시 단순 평균보다 ${diff.toFixed(2)}등급 유리합니다.`;
+            } else if (diff < -0.01) {
+                cmpText.textContent = `고학점 과목 영향으로 단순 평균보다 ${Math.abs(diff).toFixed(2)}등급 낮습니다.`;
+            } else {
+                cmpText.textContent = '단순 평균과 학점 반영 평균이 같습니다.';
+            }
+
+            achBars.innerHTML = '';
+            ['A', 'B', 'C', 'D', 'E'].forEach(grade => {
+                const c = items.filter(x => x.achievement === grade).reduce((sum, x) => sum + x.credit, 0);
+                const pct = Math.round((c / totalCredits) * 100);
+                achBars.innerHTML += `
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="font-bold text-slate-700">${grade}</span>
+                            <span class="text-slate-500">${c}학점 (${pct}%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                            <div class="bg-indigo-600 h-full" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const sems = ['1학년 1학기', '1학년 2학기', '2학년 1학기', '2학년 2학기', '3학년 1학기'];
+            semGrid.innerHTML = '';
+            sems.forEach(s => {
+                const list = items.filter(x => x.semester === s);
+                if (list.length > 0) {
+                    const sc = list.reduce((sum, x) => sum + x.credit, 0);
+                    const sw = list.reduce((sum, x) => sum + x.rank * x.credit, 0);
+                    semGrid.innerHTML += `
+                        <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-2.5">
+                            <p class="text-[11px] font-bold text-slate-600">${s}</p>
+                            <p class="text-sm font-black text-indigo-700 mt-0.5">${(sw / sc).toFixed(2)}등급</p>
+                        </div>
+                    `;
+                } else {
+                    semGrid.innerHTML += `
+                        <div class="bg-slate-50 border border-slate-100 rounded-xl p-2.5 opacity-60">
+                            <p class="text-[11px] font-bold text-slate-400">${s}</p>
+                            <p class="text-xs text-slate-400 mt-0.5">미입력</p>
+                        </div>
+                    `;
+                }
+            });
+
+            fbBox.textContent = `현재 ${totalCredits}학점 기준 5등급제 가중 평균은 ${weightedAvg.toFixed(2)}등급입니다. 3번 페이지에서 9등급제 환산 값과 대학 추천을 확인해보세요.`;
+        }
+    </script>
+</body></html>
